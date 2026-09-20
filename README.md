@@ -1,441 +1,180 @@
-# SYL-BD Fish Dataset - Code Repository
+# SylFishBD — Reproducible Code for the SylFishBD Fish Dataset
 
-## Reproducible Code for Dataset Publication in Scientific Data
+Code pipeline used to build and validate **SylFishBD**, a freshwater fish image dataset from Bangladesh covering 9 species, with manually localized bounding boxes and SAM-derived instance segmentation masks.
 
----
+<img width="1568" height="420" alt="image" src="https://github.com/user-attachments/assets/a93d9e32-ff40-4de3-a7c5-84e9358ec2cf" />
 
-## 📋 Table of Contents
 
-- [Overview](#overview)
-- [Project Objectives](#project-objectives)
-- [Dataset Description](#dataset-description)
-- [Code Structure](#code-structure)
-- [Installation & Dependencies](#installation--dependencies)
-- [Workflow & Execution Guide](#workflow--execution-guide)
-- [Technical Specifications](#technical-specifications)
-- [Quality Assurance](#quality-assurance)
-- [Dataset Metadata](#dataset-metadata)
-- [Publication & Reproducibility](#publication--reproducibility)
-- [Contact & Citation](#contact--citation)
+- **Paper:** Absar, S., Ahmed, I., Khalique, M. I., Shorfuzzaman, M., Rahman, M. M., Haque, A. U., & Kohinoor, M. S. R. (2026). [A Freshwater Fish Dataset for Visual Recognition with Manually Localized ROIs and SAM-Derived Instance Masks](https://www.nature.com/articles/s41597-026-07552-1). *Scientific Data*. https://doi.org/10.1038/s41597-026-07552-1
+- **Dataset (Kaggle):** [SylFishBD: A Freshwater Fish Dataset](https://www.kaggle.com/datasets/shakibabsar42/SylFishBD)
+- **Code repository:** https://github.com/sabsar42/sylfishbd-dataset-codes
 
 ---
 
-## 🎯 Overview
+## Overview
 
-This repository contains **complete, production-ready Python code** for creating and validating the **SYL-BD (Sylhet Bangladesh) Fish Dataset** - a comprehensive computer vision dataset of 9 major fish species from Bangladesh aquaculture and natural waters.
+SylFishBD contains 9,075 high-resolution images of 9 freshwater fish species commonly sold in Bangladeshi fish markets, collected over 7 months under real, uncontrolled market conditions (natural and fluorescent lighting, varied viewpoints, cluttered backgrounds, occlusion by hands and overlapping fish). Each image contains exactly one centered fish instance, with:
 
-The code pipeline implements **automated data processing, annotation handling, mask generation, and technical validation** to ensure scientific reproducibility and publication-quality standards suitable for _Nature Scientific Data_ or similar open-access data journals.
+- a manually drawn bounding box, and
+- a binary instance segmentation mask generated with the Segment Anything Model (SAM), refined and validated against the bounding box.
 
-**Key Features:**
+All images are standardized to 500×500 pixels and organized by species, with accompanying metadata for direct use in classification, detection, and segmentation pipelines.
 
-- ✅ Automated SAM-based (Segment Anything Model) mask generation
-- ✅ Quality control and technical validation
-- ✅ Comprehensive metadata generation
-- ✅ Statistical analysis and visualization
-- ✅ Full reproducibility documentation
-- ✅ Dataset versioning and integrity checks
+This repository provides the full processing pipeline used to go from raw images and bounding-box annotations to the validated, publication-ready dataset: mask generation, metadata generation, quality validation, and figure generation.
 
 ---
 
-## 🎓 Project Objectives
+## Species
 
-This project addresses the need for:
+| Species | Bengali Name | Scientific Name |
+|---|---|---|
+| Rui | রুই | *Labeo rohita* |
+| Tilapia | তেলাপিয়া | *Oreochromis niloticus* |
+| Mrigel | মৃগেল | *Cirrhinus cirrhosus* |
+| Katla | কাতলা | *Catla catla* |
+| Boal | বোয়াল | *Wallago attu* |
+| Pabda | পাবদা | *Ompok pabda* |
+| Ilish | ইলিশ | *Tenualosa ilisha* |
+| Koi | কই | *Anabas testudineus* |
+| Kalibaush | কালিবাউস | *Labeo calbasu* |
 
-1. **Open-source aquaculture research data** - Limited availability of quality fish species datasets for computer vision applications
-2. **Standardized workflows** - Reproducible pipeline for fish image dataset creation and validation
-3. **Scientific publication standards** - Full compliance with data publication requirements for peer-reviewed journals
-4. **Code reproducibility** - All processing steps documented and executable with provided scripts
-5. **Quality assurance** - Automated checks for data integrity, naming conventions, and consistency
+Per-species image counts and full statistics are in `metadata.csv` and in the paper's data descriptor.
 
----
-
-## 🐟 Dataset Description
-
-### Fish Species Included (9 Classes)
-
-| Species   | Bengali Name | Scientific Name         | Count  |
-| --------- | ------------ | ----------------------- | ------ |
-| Rui       | রুই          | _Labeo rohita_          | Sample |
-| Telapia   | তেলাপিয়া    | _Oreochromis niloticus_ | Sample |
-| Mrigel    | মৃগেল        | _Cirrhinus cirrhosus_   | Sample |
-| Katla     | কাতলা        | _Catla catla_           | Sample |
-| Boal      | বোয়াল       | _Wallago attu_          | Sample |
-| Pabda     | পাবদা        | _Ompok pabda_           | Sample |
-| Ilish     | ইলিশ         | _Tenualosa ilisha_      | Sample |
-| Koi       | কই           | _Anabas testudineus_    | Sample |
-| Kalibaush | কালিবাউস     | _Labeo calbasu_         | Sample |
-
-### Dataset Structure
+## Dataset Structure
 
 ```
 dataset/
-├── images/                    # Original fish photographs
+├── images/                    # Fish photographs, 500x500, organized by species
 │   ├── rui/
-│   ├── telapia/
-│   ├── mrigel/
-│   └── [7 more species]
-├── annotations/               # Bounding box annotations (JSON)
+│   ├── tilapia/
+│   └── ...
+├── annotations/                # Bounding box annotations (JSON, labelImg format)
 │   ├── rui/
-│   ├── telapia/
-│   └── [7 more species]
-├── masks/                     # Segmentation masks (PNG)
+│   └── ...
+├── masks/                       # Binary segmentation masks (PNG)
 │   ├── rui/
-│   ├── telapia/
-│   └── [7 more species]
-├── metadata.csv               # Comprehensive metadata
-└── classes.txt                # Fish species classes
+│   └── ...
+├── metadata.csv                 # Per-image metadata
+└── classes.txt                  # Species list
 ```
 
-### Data Specifications
-
-- **Image Format**: JPG (RGB)
-- **Image Resolution**: Variable (documented in metadata)
-- **Annotation Format**: JSON (labelImg compatible)
-- **Mask Format**: PNG (binary, 255=fish, 0=background)
-- **Segmentation Method**: SAM (Segment Anything Model)
-- **Fish Type**: Single fish per image (pre-filtered)
-- **Image Quality**: High-resolution, well-lit aquaculture photography
+- **Images:** JPEG, RGB, 500×500
+- **Annotations:** JSON, labelImg-compatible bounding boxes
+- **Masks:** PNG, 8-bit grayscale, binary (255 = fish, 0 = background)
 
 ---
 
-## 📁 Code Structure
+## Code Structure
 
-### 1. **mask_creation.py** - Automated Segmentation & Mask Generation
+| Script | Purpose |
+|---|---|
+| `test_A.py` | Splits raw images into single-fish vs. multi-fish sets by counting bounding boxes per JSON annotation; keeps only single-fish images for the dataset. |
+| `test_B.py` | Reports single- vs. multi-fish counts per species without moving files — used for dataset statistics in the paper. |
+| `mask_creation.py` | Runs SAM (ViT-H) on each image using its bounding box as a prompt to generate the segmentation mask. Applies quality checks: mask-to-bbox area ratio ≤ 3.0, mask-to-image area ratio ≤ 0.6, bbox overlap ≥ 0.5, and edge-touching/continuity checks. |
+| `generate_metadata.py` | Standardizes filenames (`{species}_{n:03d}.jpg`, `{species}_bb_{n:03d}.json`, `{species}_mask_{n:03d}.png`) and generates `metadata.csv` with image dimensions, file sizes, and paths. |
+| `technical_validation.py` | Produces class distribution, image dimension, and file size plots, plus a quality-metrics summary used in the data descriptor's technical validation section. |
+| `complete_table_structure.py` | Generates the per-species figure (image + bounding box, mask, overlay) used in the paper. |
 
-**Purpose**: Core machine learning pipeline for mask generation using Segment Anything Model
+### Processing pipeline
 
-**Key Components:**
-
-- `FishMaskGenerator` class
-  - Initializes SAM model (ViT-H backbone) on CUDA/CPU
-  - Loads bounding box annotations from JSON files
-  - Generates precise binary segmentation masks for each fish
-
-**Quality Control Features:**
-
-- Edge-touching detection (prevents edge artifacts)
-- Mask continuity analysis (detects disconnected components)
-- Size validation ratios:
-  - `max_mask_to_bbox_ratio = 3.0` (mask ≤ 3× bbox area)
-  - `max_mask_to_image_ratio = 0.6` (mask ≤ 60% of image)
-  - `min_overlap_ratio = 0.5` (≥50% overlap with bbox)
-
-**Output**:
-
-- Binary mask PNG files per image
-- Quality metrics and validation reports
-- Directory structure with species classification
-
-**Dependencies**: PyTorch, SAM, OpenCV, PIL
+```
+Raw images + bounding-box annotations
+        ↓ test_A.py (filter single-fish images)
+        ↓ mask_creation.py (SAM mask generation + QC)
+        ↓ generate_metadata.py (rename + metadata.csv)
+        ↓ technical_validation.py (statistics + QC plots)
+        ↓ complete_table_structure.py (publication figures)
+Validated dataset + documentation
+```
 
 ---
 
-### 2. **generate_metadata.py** - Metadata & Information Files
+## Mask Generation with SAM
 
-**Purpose**: Create standardized metadata CSV and information files for dataset documentation
+`mask_creation.py` is the core of the pipeline and the hardest part to get right. It uses the original **Segment Anything Model (SAM, ViT-H backbone, Meta AI, 2023)** in box-prompted mode: each manually drawn bounding box is passed to SAM as a prompt, and SAM returns a binary mask for the fish inside that box.
 
-**Functions:**
+**Why this is harder than a typical SAM use case:**
 
-- `simple_rename_files()` - Standardize filename conventions
+SAM is a zero-shot, class-agnostic segmenter — it was never trained on fish or on fish-market imagery, and box-prompted segmentation on real market photos is noisier than the clean product shots most SAM demos use:
 
-  - Images: `{species}_{number:03d}.jpg`
-  - Annotations: `{species}_bb_{number:03d}.json`
-  - Masks: `{species}_mask_{number:03d}.png`
+- **Wet, reflective fish scales** create strong specular highlights that can look like separate objects to SAM, encouraging it to split a single fish into disconnected fragments or to include glare from ice/water as part of the mask.
+- **Cluttered, low-contrast backgrounds** (ice, plastic trays, water, scales scattered on the surface, other fish) make the fish–background boundary ambiguous, which is exactly the failure mode SAM struggles with most.
+- **Occlusion** by vendor hands and by overlapping fish means the bounding box sometimes contains parts of a second, unlabeled fish or a hand, which SAM can incorrectly fold into the mask.
+- **Variable viewpoints and lighting** (top-down, angled, close-up; daylight vs. fluorescent) change the apparent shape and color of the same species from image to image, so no single set of heuristics works for every photo.
+- **Loose vs. tight boxes**: because boxes were drawn manually rather than by a detector, box tightness varies slightly across annotators, and SAM's output mask is sensitive to how tightly the prompt box hugs the object.
 
-- `generate_metadata()` - Extract and compile dataset information
-  - Image dimensions (width, height)
-  - File size statistics
-  - Species classification
-  - File path references
-  - Data integrity information
+A raw pass of SAM over the dataset produces a meaningful fraction of masks that are technically "generated" but not usable — fragmented, oversized, or bleeding into the background.
 
-**Output Files**:
+**How it was handled:**
 
-- `metadata.csv` - Complete dataset inventory with columns:
-  - `image_id`, `class_name`, `width`, `height`, `file_size_kb`
-  - `image_path`, `annotation_path`, `mask_path`
-  - `creation_date`, `validation_status`
+1. **Box-prompted inference.** For each image, the corresponding bounding box (from the labelImg-style JSON) is fed to SAM as a box prompt, and SAM's predicted-IoU ranking is used to pick its best candidate mask (IoU threshold 0.88) rather than taking an arbitrary output.
+2. **Automated quality gating**, applied to every generated mask before it's accepted into the dataset:
+   - **Mask-to-bbox area ratio ≤ 3.0** — rejects masks that balloon far outside the annotated box (a sign SAM latched onto background clutter).
+   - **Mask-to-image area ratio ≤ 0.6** — rejects masks that are implausibly large for a single centered fish.
+   - **Minimum bbox overlap ≥ 0.5** — rejects masks that drift away from the annotated region entirely.
+   - **Edge-touching check** — flags masks that touch the image border, which usually indicates the mask leaked into the surrounding scene rather than staying on the fish.
+   - **Connected-component / continuity check** — rejects fragmented masks (e.g., a fish split into two blobs by a glare highlight), keeping only masks that form a single coherent region.
+3. **Fail → review, not fail → discard.** Images that fail any threshold are logged with their failure reason rather than silently dropped, so they can be re-annotated (tighter/looser box) and re-run through SAM, or excluded with a documented reason — this is what makes the 100%-pass validation report in the data descriptor meaningful rather than just "whatever SAM produced."
+4. **Compute trade-off.** ViT-H is the largest and slowest SAM backbone (~2.6 GB checkpoint, tens of seconds per image on GPU), but since mask generation here is a one-time, offline dataset-construction step rather than a real-time inference workload, the accuracy gain over ViT-B/ViT-L was worth the extra compute.
 
-**Purpose**: Essential for reproducibility, validation, and dataset discovery
-
----
-
-### 3. **complete_table_structure.py** - Visualization & Documentation
-
-**Purpose**: Generate publication-quality figures demonstrating segmentation results
-
-**Outputs**:
-
-1. **Bounding Box Visualization** - Original image with red bounding box overlay
-2. **Segmentation Mask** - Binary mask showing fish vs. background
-3. **Overlay Comparison** - Mask overlay on original image
-4. **Combined Table** - 3-column figure for publication (typically in main paper)
-
-**Generation Process**:
-
-- Loads image, annotation, and mask for each species
-- Creates matplotlib figures at 5×5 inches
-- Exports at 300 DPI (publication quality)
-- Saves to `figures/segmentation_table/` directory
-
-**Use Case**: Main paper figures demonstrating dataset quality and annotation accuracy
+In short: SAM supplies the raw segmentation capability, but the quality-gated, box-prompted pipeline above is what turns "a mask SAM produced" into "a mask that's actually reliable enough to publish as ground truth."
 
 ---
 
-### 4. **technical_validation.py** - Statistical Analysis & QC Reporting
+## Installation
 
-**Purpose**: Comprehensive validation and statistical analysis of dataset quality
-
-**Validation Functions**:
-
-- `generate_class_distribution_pie()` - Species frequency distribution
-- `generate_class_distribution_bar()` - Species count bar chart
-- `generate_image_dimensions_histogram()` - Image resolution analysis
-- `generate_file_size_distribution()` - File size statistics
-- `generate_quality_metrics_summary()` - Quality scorecard
-
-**Quality Metrics Checked**:
-
-- ✅ File integrity (all files readable)
-- ✅ Naming convention compliance (100% adherence)
-- ✅ Annotation-image matching (1:1 correspondence)
-- ✅ Mask-image matching (all masks present)
-- ✅ Sequential numbering validation
-- ✅ Resolution consistency checks
-
-**Outputs**:
-
-- Statistical plots (PNG at 300 DPI)
-- Quality summary report
-- Data consistency validation logs
-
-**Use Case**: Supplementary figures and technical validation section for publication
-
----
-
-### 5. **test_A.py** - Data Filtering & Preprocessing
-
-**Purpose**: Separate and filter single-fish vs. multi-fish images for quality assurance
-
-**Functions**:
-
-- `separate_fish_images()` - Segregate images by fish count
-  - Analyzes JSON annotations for bbox count
-  - Moves multi-fish images to separate directory
-  - Maintains only single-fish dataset (standard for ML)
-  - Tracks statistics per species
-
-**Output**:
-
-- `single_fish/` - Cleaned dataset (training-ready)
-- `multiple_fish/` - Separate directory for reference
-- Summary statistics JSON
-
----
-
-### 6. **test_B.py** - Data Integrity Validation
-
-**Purpose**: Quick validation script for fish count analysis and dataset statistics
-
-**Functions**:
-
-- `count_single_fish()` - Enumerate single vs. multi-fish images
-  - Scans all JSON annotations
-  - Counts bounding boxes per image
-  - Provides per-species breakdown
-  - Calculates percentages
-
-**Output**:
-
-- Console report with category-wise breakdown
-- Statistics for paper methods section
-
----
-
-## 🔧 Installation & Dependencies
-
-### System Requirements
-
-- **OS**: Linux/Windows/macOS
-- **Python**: 3.8+ (tested on 3.10)
-- **RAM**: 8GB+ recommended (16GB+ for SAM model)
-- **GPU**: CUDA-capable GPU recommended (NVIDIA)
-- **Storage**: 50GB+ for full dataset processing
-
-### Installation Steps
-
-#### 1. Clone Repository
+Requirements: Python 3.8+ (tested on 3.10), 16 GB+ RAM recommended, CUDA-capable GPU recommended for `mask_creation.py`.
 
 ```bash
 git clone https://github.com/sabsar42/sylfishbd-dataset-codes.git
 cd sylfishbd-dataset-codes
-```
 
-#### 2. Create Virtual Environment
-
-```bash
 python -m venv venv
-source venv/bin/activate  # On Windows: venv\Scripts\activate
-```
+source venv/bin/activate      # Windows: venv\Scripts\activate
 
-#### 3. Install Dependencies
-
-```bash
 pip install -r requirements.txt
-```
 
-#### 4. Download SAM Model Checkpoint
-
-```bash
-# For mask_creation.py - SAM ViT-H model (~2.6 GB)
+# SAM ViT-H checkpoint (~2.6 GB), required by mask_creation.py
 wget https://dl.fbaipublicfiles.com/segment_anything/sam_vit_h_4b8939.pth
 ```
 
-### Required Packages
-
-```
-pandas>=1.3.0
-numpy>=1.21.0
-pillow>=9.0.0
-matplotlib>=3.4.0
-seaborn>=0.11.0
-opencv-python>=4.5.0
-torch>=1.9.0
-torchvision>=0.10.0
-segment-anything>=1.0.0  # SAM model
-tqdm>=4.60.0
-pathlib>=1.0.1
-```
+Key dependencies: `torch`, `torchvision`, `segment-anything`, `opencv-python`, `pandas`, `numpy`, `pillow`, `matplotlib`, `seaborn`, `tqdm`.
 
 ---
 
-## 🚀 Workflow & Execution Guide
+## Usage
 
-### Complete Pipeline Workflow
-
-```
-Raw Fish Images + Bounding Box Annotations (JSON)
-                    ↓
-        [test_A.py: Filter single-fish images]
-                    ↓
-        [mask_creation.py: Generate SAM masks]
-                    ↓
-        [generate_metadata.py: Create metadata CSV]
-                    ↓
-        [technical_validation.py: Validate quality]
-                    ↓
-        [complete_table_structure.py: Generate figures]
-                    ↓
-    Publication-ready Dataset + Documentation
-```
-
-### Step-by-Step Execution
-
-#### Step 1: Data Preparation
-
-```bash
-# Filter out multi-fish images (optional but recommended)
-python Codes/test_A.py
-```
-
-**Input**: Raw dataset with mixed single/multi-fish images
-**Output**: `single_fish_dataset/` with only single-fish images
-
-#### Step 2: Generate Segmentation Masks
-
-```bash
-# Configure paths in mask_creation.py first
-python Codes/mask_creation.py
-```
-
-**Configuration Required** (edit paths in script):
-
-```python
-sam_checkpoint = "path/to/sam_vit_h_4b8939.pth"
-source_dir = "path/to/raw_dataset"
-output_dir = "path/to/output_dataset"
-```
-
-**Output**:
-
-- `output_dir/masks/` - Binary segmentation masks
-- `output_dir/images/` - Organized images
-- `output_dir/annotations/` - Bounding boxes
-- QC reports with pass/fail statistics
-
-**Expected Execution Time**: 2-4 hours (depending on GPU and dataset size)
-
-#### Step 3: Generate Metadata
-
-```bash
-python Codes/generate_metadata.py
-```
-
-**Configuration**:
-
-```python
-dataset_dir = "path/to/processed_dataset"
-output_csv = "metadata.csv"
-```
-
-**Output**:
-
-- `metadata.csv` - Complete inventory with all image properties
-- File integrity validation report
-
-#### Step 4: Technical Validation & Analysis
-
-```bash
-python Codes/technical_validation.py
-```
-
-**Output** (in `figures/` directory):
-
-- `class_distribution_pie.png` - Pie chart of species
-- `class_distribution_bar.png` - Bar chart by species
-- `image_dimensions.png` - Resolution histogram
-- `file_size_dist.png` - File size distribution
-- `quality_metrics.png` - QC scorecard
-
-#### Step 5: Generate Publication Figures
-
-```bash
-python Codes/complete_table_structure.py
-```
-
-**Output** (in `figures/segmentation_table/`):
-
-- Per-species figures showing:
-  - Original image + bounding box
-  - Segmentation mask
-  - Overlay comparison
-- Publication-quality PNGs at 300 DPI
-
-### Running Tests
-
-```bash
-# Validate data integrity
-python Codes/test_B.py
-```
-
-**Output**: Console report with single/multi-fish statistics
+1. **Filter single-fish images** (edit paths in the script first):
+   ```bash
+   python Codes/test_A.py
+   ```
+2. **Generate masks** with SAM (set `sam_checkpoint`, `source_dir`, `output_dir` in the script):
+   ```bash
+   python Codes/mask_creation.py
+   ```
+   Roughly 30–60 s/image on GPU; ~10× slower on CPU.
+3. **Generate metadata**:
+   ```bash
+   python Codes/generate_metadata.py
+   ```
+4. **Run technical validation**:
+   ```bash
+   python Codes/technical_validation.py
+   ```
+5. **Generate publication figures**:
+   ```bash
+   python Codes/complete_table_structure.py
+   ```
+6. **Check single/multi-fish statistics** (optional, read-only):
+   ```bash
+   python Codes/test_B.py
+   ```
 
 ---
 
-## 📊 Technical Specifications
+## Annotation and Mask Format
 
-### Image Specifications
-
-- **Format**: JPEG (RGB 24-bit)
-- **Codec**: Standard JPEG with quality ~90
-- **Metadata**: EXIF data preserved from capture
-- **Color Space**: RGB (no ICC profile modification)
-- **Dimensions**: Variable (see metadata.csv for full distribution)
-
-### Annotation Specifications (JSON)
-
-**Format**: labelImg-compatible JSON
-
+**Bounding box (JSON, labelImg-style):**
 ```json
 {
   "version": "4.5.6",
@@ -443,275 +182,73 @@ python Codes/test_B.py
   "shapes": [
     {
       "label": "fish_species",
-      "points": [[x1, y1], [x2, y2]],  // Bounding box corners
+      "points": [[x1, y1], [x2, y2]],
       "group_id": null,
       "shape_type": "rectangle",
       "flags": {}
     }
   ],
   "imagePath": "path/to/image.jpg",
-  "imageHeight": 480,
-  "imageWidth": 640
+  "imageHeight": 500,
+  "imageWidth": 500
 }
 ```
 
-### Mask Specifications (PNG)
+**Mask (PNG):** 8-bit grayscale, 255 = fish, 0 = background, lossless.
 
-- **Format**: PNG (8-bit grayscale)
-- **Pixel Values**:
-  - 255 (white) = Fish pixels
-  - 0 (black) = Background/water
-- **Compression**: PNG lossless
-- **No metadata**: Clean format for processing
-
-### SAM Model Specifications
-
-- **Model**: Vision Transformer-H (ViT-H)
-- **Backbone**: ViT-H/16
-- **Prompt Type**: Bounding box (IoU threshold: 0.88)
-- **Device**: CUDA (auto-fallback to CPU)
-- **Batch Processing**: Single image processing
-- **Quality Thresholds**:
-  - Mask-to-bbox ratio: ≤ 3.0
-  - Mask-to-image ratio: ≤ 0.6
-  - Minimum overlap: ≥ 0.5
+**SAM configuration:** ViT-H backbone, bounding-box prompt, IoU threshold 0.88, CUDA with CPU fallback, single-image inference. See [Mask Generation with SAM](#mask-generation-with-sam) above for the full quality-control process behind these masks.
 
 ---
 
-## ✅ Quality Assurance
+## metadata.csv Schema
 
-### Automated QC Checks
-
-#### 1. **File Integrity**
-
-- All images readable and valid JPEG
-- All annotations valid JSON format
-- All masks readable PNG files
-- File size ranges within acceptable bounds
-
-#### 2. **Naming Convention**
-
-- Images: `{species}_{number:03d}.jpg`
-- Annotations: `{species}_bb_{number:03d}.json`
-- Masks: `{species}_mask_{number:03d}.png`
-- Sequential numbering per species
-
-#### 3. **Data Correspondence**
-
-- 1:1 mapping between images, annotations, masks
-- No missing files in triplets
-- All file sizes > 0 bytes
-
-#### 4. **Resolution Consistency**
-
-- Image dimensions match metadata
-- Annotations within image bounds
-- Mask dimensions match image dimensions
-
-#### 5. **Mask Quality**
-
-- Continuous mask components (no fragmentation)
-- Proper overlap with bounding box
-- Edge touching minimized
-- Realistic fish size ratios
-
-### Validation Output
-
-```
-================================================================
-                    DATASET VALIDATION REPORT
-================================================================
-
-✅ File Integrity:          100% (All files readable)
-✅ Naming Convention:       100% (Compliant)
-✅ Annotation-Image Match:  100% (Complete 1:1 mapping)
-✅ Mask-Image Match:        100% (All masks present)
-✅ Sequential Numbering:    100% (No gaps detected)
-✅ Resolution Consistency:  100% (All verified)
-
-DATASET STATUS: ✅ READY FOR PUBLICATION
-================================================================
-```
+| Column | Type | Description |
+|---|---|---|
+| `image_id` | str | Unique identifier, e.g. `rui_001` |
+| `class_name` | str | Species name |
+| `width`, `height` | int | Image dimensions in pixels |
+| `file_size_kb` | float | File size |
+| `image_path` | str | Relative path to image |
+| `annotation_path` | str | Relative path to bbox JSON |
+| `mask_path` | str | Relative path to mask PNG |
+| `validation_status` | str | QC result (`passed`/`failed`) |
+| `creation_date` | str | Processing date |
 
 ---
 
-## 📝 Dataset Metadata
+## Citation
 
-### metadata.csv Schema
-
-| Column              | Type  | Description            | Example                           |
-| ------------------- | ----- | ---------------------- | --------------------------------- |
-| `image_id`          | str   | Unique identifier      | `rui_001`                         |
-| `class_name`        | str   | Fish species           | `rui`                             |
-| `width`             | int   | Image width (pixels)   | `640`                             |
-| `height`            | int   | Image height (pixels)  | `480`                             |
-| `file_size_kb`      | float | File size              | `245.67`                          |
-| `image_path`        | str   | Relative path to image | `images/rui/rui_001.jpg`          |
-| `annotation_path`   | str   | Path to bbox JSON      | `annotations/rui/rui_bb_001.json` |
-| `mask_path`         | str   | Path to mask PNG       | `masks/rui/rui_mask_001.png`      |
-| `validation_status` | str   | QC result              | `passed`                          |
-| `creation_date`     | str   | Processing date        | `2024-12-09`                      |
-
-### Statistics Available
-
-- Per-species image count
-- Resolution distribution (mean, median, std dev)
-- File size statistics (mean, median, range)
-- Mask quality metrics (area, continuity, compactness)
-- Data completeness percentage
-
----
-
-## 🔬 Publication & Reproducibility
-
-### Reproducibility Features
-
-1. **Version Control** - All code in Git repository with commit history
-2. **Dependency Management** - `requirements.txt` with pinned versions
-3. **Seed Documentation** - SAM model version specified (ViT-H)
-4. **Parameter Logging** - All settings documented in script headers
-5. **Validation Metrics** - Automated QC with reproducible thresholds
-6. **Raw Data Preservation** - Original images/annotations unchanged
-
-### Scientific Data Publication Compliance
-
-#### Data Description Requirements ✅
-
-- [x] Comprehensive dataset overview
-- [x] Fish species documentation with scientific names
-- [x] Data collection methodology
-- [x] Image specifications and technical details
-- [x] Annotation and mask generation process
-
-#### Metadata Requirements ✅
-
-- [x] Complete inventory (metadata.csv)
-- [x] File naming conventions documented
-- [x] Directory structure specified
-- [x] Data format specifications
-- [x] Quality metrics and validation
-
-#### Reproducibility Requirements ✅
-
-- [x] Complete code repository
-- [x] Dependency specifications (requirements.txt)
-- [x] Step-by-step execution guide
-- [x] Model/tool versions specified
-- [x] Quality control documentation
-
-#### Data Availability Requirements ✅
-
-- [x] Public repository (GitHub)
-- [x] Open-source license (MIT/CC-BY)
-- [x] DOI assignment (via Zenodo)
-- [x] Long-term preservation plan
-- [x] Version tracking and archival
-
-### Publishing This Dataset
-
-#### For Nature Scientific Data:
-
-1. **Prepare supplementary files**:
-
-   - Generated figures from `complete_table_structure.py`
-   - Quality metrics from `technical_validation.py`
-   - Metadata summary from `metadata.csv`
-
-2. **Archive dataset**:
-
-   - Upload to Zenodo (free, with DOI)
-   - Or use institutional repository
-
-3. **Create Data Descriptor**:
-
-   - Use provided metadata
-   - Include reproducibility section
-   - Reference this code repository
-
-4. **Submit with Article**:
-   - Link to Zenodo/repository
-   - Include DOI
-   - Reference reproducibility code
-
----
-
-## 📖 How to Cite
-
-**If using this code for your research, cite as:**
+If you use this dataset or code, please cite the data descriptor:
 
 ```bibtex
-@software{sylfishbd_2024,
-  title={SYL-BD Fish Dataset - Reproducible Code Pipeline},
-  author={Sabsar, [Your Name]},
-  year={2024},
-  url={https://github.com/sabsar42/sylfishbd-dataset-codes},
-  note={Code for scientific data publication}
+@article{absar2026sylfishbd,
+  title   = {A Freshwater Fish Dataset for Visual Recognition with Manually Localized ROIs and SAM-Derived Instance Masks},
+  author  = {Absar, Shakib and Ahmed, Iftekhar and Khalique, Md Istiaque and Shorfuzzaman, Mohammad and Rahman, Md. Mahfuzur and Haque, Asrar U. and Kohinoor, Md. Saidur Rahman},
+  journal = {Scientific Data},
+  year    = {2026},
+  doi     = {10.1038/s41597-026-07552-1},
+  url     = {https://doi.org/10.1038/s41597-026-07552-1}
 }
 ```
 
-**If using the dataset, cite as:**
+For the dataset itself:
 
 ```bibtex
-@dataset{sylfishbd_dataset_2024,
-  title={SYL-BD: A Comprehensive Fish Species Dataset from Bangladesh},
-  author={Sabsar, [Your Name]},
-  year={2024},
-  doi={[INSERT ZENODO DOI]},
-  url={https://zenodo.org/record/[INSERT RECORD]},
-  publisher={Zenodo}
+@misc{sylfishbd_kaggle,
+  title     = {SylFishBD: A Freshwater Fish Dataset},
+  author    = {Absar, Shakib},
+  year      = {2026},
+  publisher = {Kaggle},
+  url       = {https://www.kaggle.com/datasets/shakibabsar42/SylFishBD}
 }
 ```
 
 ---
 
-## 📧 Contact & Support
+## License
 
-**Repository Owner**: Sabsar42  
-**Email**: [your.email@example.com]  
-**Institution**: [Your Institution]  
-**Collaborators**: [List any collaborators]
+Code released under the MIT License — see `LICENSE`.
 
-### Contributing
+## Contact
 
-Contributions, bug reports, and suggestions welcome via:
-
-- GitHub Issues
-- Pull Requests
-- Email correspondence
-
-### FAQ
-
-**Q: Can I use this code with my own fish dataset?**  
-A: Yes! The code is generic enough to work with any fish species. Simply update the `categories` list and adjust path structures.
-
-**Q: How long does mask generation take?**  
-A: ~30-60 seconds per image with GPU. CPU processing is ~10× slower.
-
-**Q: Can I use a different segmentation model?**  
-A: Yes, modify `mask_creation.py` to use your preferred model (YOLO, Mask R-CNN, etc.).
-
-**Q: What license is this code released under?**  
-A: MIT License - free to use and modify.
-
----
-
-## 📄 License
-
-This code is released under the **MIT License** - see LICENSE file for details.
-
----
-
-## 🙏 Acknowledgments
-
-- **Segment Anything Model (SAM)**: Meta AI Research
-- **labelImg**: Heartex (annotation tool)
-- **Scientific Open Data**: Inspired by best practices in computer vision datasets
-- **Bangladesh Aquaculture**: Data collection partner support
-
----
-
-**Last Updated**: December 9, 2024  
-**Code Repository**: https://github.com/sabsar42/sylfishbd-dataset-codes  
-**Status**: ✅ Ready for Scientific Publication
-
----
+Questions, bug reports, and contributions: open an issue or pull request on the [GitHub repository](https://github.com/sabsar42/sylfishbd-dataset-codes).
